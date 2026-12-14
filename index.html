@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2eee5">
+  <meta name="description" content="Hisab Khata is a quiet, local-first personal income and expense tracker.">
+  <title>Hisab Khata — Personal money tracker</title>
+  <script>
+    (() => {
+      try {
+        const root = document.documentElement;
+        const storedLanguage = localStorage.getItem("khata.language.v1");
+        const browserLanguage = (navigator.language || "").toLowerCase();
+        const language =
+          storedLanguage === "bn" || storedLanguage === "en"
+            ? storedLanguage
+            : browserLanguage.startsWith("bn")
+              ? "bn"
+              : "en";
+        root.lang = language;
+        const snapshot = JSON.parse(localStorage.getItem("khata.theme-css.v1") || "null");
+        const saved = JSON.parse(localStorage.getItem("khata.theme.v1") || "null");
+        const mode = saved && saved.mode === "dark" ? "dark" : "light";
+        if (snapshot && snapshot.vars && typeof snapshot.vars === "object") {
+          Object.entries(snapshot.vars).forEach(([name, value]) => {
+            if (name.startsWith("--") && typeof value === "string") {
+              root.style.setProperty(name, value);
+            }
+          });
+        }
+        root.dataset.mode = (snapshot && snapshot.mode) || mode;
+        root.style.colorScheme = (snapshot && snapshot.colorScheme) || (mode === "dark" ? "dark" : "light");
+      } catch (error) {
+        /* The default palette remains available if storage is blocked. */
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="khata-book-logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24">
+      <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="14" y="14" width="6.5" height="6.5" rx="1.5"></rect>
+    </symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24">
+      <path d="M5 4.5h14v16l-2.4-1.6L14.2 20.5 12 18.9 9.8 20.5 7.4 18.9 5 20.5v-16Z"></path>
+      <path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"></path>
+    </symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24">
+      <path d="M20.3 13.1 13 20.4a1.7 1.7 0 0 1-2.4 0l-7-7A1.7 1.7 0 0 1 3.1 12l.6-7.3a1.7 1.7 0 0 1 1.5-1.5L12.5 2.6a1.7 1.7 0 0 1 1.4.5l6.4 6.4a2.4 2.4 0 0 1 0 3.6Z"></path>
+      <circle cx="8.2" cy="7.9" r="1.3"></circle>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.3"></circle>
+      <path d="m15.5 15.5 4.5 4.5"></path>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="M3.7 12h16.6M12 3.5c2.2 2.4 3.3 5.4 3.3 8.5s-1.1 6.1-3.3 8.5c-2.2-2.4-3.3-5.4-3.3-8.5s1.1-6.1 3.3-8.5Z"></path>
+    </symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24">
+      <path d="M4 7.5h16V20H4V7.5Z"></path>
+      <path d="M3 3.5h18v4H3zM9.5 12h5"></path>
+    </symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24">
+      <path d="M4 7.5h16V20H4V7.5Z"></path>
+      <path d="M3 3.5h18v4H3zM12 17v-5M9.5 14.5 12 12l2.5 2.5"></path>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M4 10.8 12 4l8 6.8V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.2Z"></path>
+    </symbol>
+    <symbol id="i-food" viewBox="0 0 24 24">
+      <path d="M7 3v6.5M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 9.5V21M16 21V3c-2.5 2.2-2.5 7.8 0 10"></path>
+    </symbol>
+    <symbol id="i-transport" viewBox="0 0 24 24">
+      <rect x="4.5" y="3.5" width="15" height="14.5" rx="3"></rect>
+      <path d="M4.5 11h15M8 18v2.5M16 18v2.5"></path>
+      <circle cx="8.5" cy="14.5" r=".8" fill="currentColor" stroke="none"></circle>
+      <circle cx="15.5" cy="14.5" r=".8" fill="currentColor" stroke="none"></circle>
+    </symbol>
+    <symbol id="i-shopping" viewBox="0 0 24 24">
+      <path d="M5 8h14l-1 12.5H6L5 8Z"></path>
+      <path d="M9 9V6.5a3 3 0 0 1 6 0V9"></path>
+    </symbol>
+    <symbol id="i-bills" viewBox="0 0 24 24">
+      <path d="M5 4.5h14v16l-2.4-1.6L14.2 20.5 12 18.9 9.8 20.5 7.4 18.9 5 20.5v-16Z"></path>
+      <path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"></path>
+    </symbol>
+    <symbol id="i-health" viewBox="0 0 24 24">
+      <path d="M12 20.2S4.3 15.5 4.3 9.8a4.7 4.7 0 0 1 7.7-3.5 4.7 4.7 0 0 1 7.7 3.5c0 5.7-7.7 10.4-7.7 10.4Z"></path>
+    </symbol>
+    <symbol id="i-leisure" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="m10 8.5 5.5 3.5-5.5 3.5v-7Z"></path>
+    </symbol>
+    <symbol id="i-travel" viewBox="0 0 24 24">
+      <path d="m3.5 13.2 7.2-2.6V5.7a1.6 1.6 0 0 1 3.2 0v4.9l6.6-2.4a1 1 0 0 1 1.3.9v2.1l-7.9 4.3v4.2l2 1.1v1.4l-3.9-1-3.8 1v-1.4l2-1.1v-3.9l-7.6 1.7-1-1.5Z"></path>
+    </symbol>
+    <symbol id="i-education" viewBox="0 0 24 24">
+      <path d="M12 6.2c2.6-2 6.2-1.9 8-.8v13.2c-2.2-1.2-5.4-1.1-8 .9-2.6-2-5.8-2.1-8-.9V5.4c1.8-1.1 5.4-1.2 8 .8Z"></path>
+      <path d="M12 6.2V19"></path>
+    </symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24">
+      <path d="M4 10h16v10H4V10ZM3 6.5h18V10H3V6.5ZM12 6.5V20"></path>
+      <path d="M12 6.5C9 6.5 7.5 5.5 7.5 4A1.5 1.5 0 0 1 10.5 4c.8.8 1.5 2.5 1.5 2.5ZM12 6.5c3 0 4.5-1 4.5-2.5A1.5 1.5 0 0 0 13.5 4c-.8.8-1.5 2.5-1.5 2.5Z"></path>
+    </symbol>
+    <symbol id="i-work" viewBox="0 0 24 24">
+      <rect x="3.5" y="7" width="17" height="12.5" rx="2"></rect>
+      <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 11.5h17M12 11.5V14"></path>
+    </symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24">
+      <path d="M12 3a9 9 0 1 0 0 18h1.1a1.9 1.9 0 0 0 1.4-3.2 1.9 1.9 0 0 1 1.3-3.2h1.7a3.5 3.5 0 0 0 3.5-3.5A9 9 0 0 0 12 3Z"></path>
+      <circle cx="7.7" cy="10.1" r="1"></circle>
+      <circle cx="10.3" cy="6.9" r="1"></circle>
+      <circle cx="14.5" cy="7.3" r="1"></circle>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2.5v2M12 19.5v2M4.7 4.7l1.4 1.4M17.9 17.9l1.4 1.4M2.5 12h2M19.5 12h2M4.7 19.3l1.4-1.4M17.9 6.1l1.4-1.4"></path>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20 15.2A8.4 8.4 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z"></path>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"></path>
+    </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24">
+      <path d="M5 12h14"></path>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24">
+      <path d="m4 20 4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"></path>
+      <path d="m13.8 7.4 3 3"></path>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4.5 7h15M9 3.8h6M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"></path>
+    </symbol>
+    <symbol id="i-income" viewBox="0 0 24 24">
+      <path d="M12 3v10M8.5 9.5 12 13l3.5-3.5M4 15v4h16v-4"></path>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16"></path>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 20V9M7.5 13.5 12 9l4.5 4.5M4 5h16"></path>
+    </symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24">
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19a1 1 0 0 1 1 1v13H6.5A2.5 2.5 0 0 1 4 16.5v-9Z"></path>
+      <path d="M4 8h13.5A2.5 2.5 0 0 1 20 10.5v4a2.5 2.5 0 0 1-2.5 2.5H15"></path>
+      <circle cx="16.5" cy="12.5" r=".9" fill="currentColor" stroke="none"></circle>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24">
+      <path d="M4 19.5V4.5M4 19.5h16"></path>
+      <path d="M8 16v-5M12.5 16V7.5M17 16v-3"></path>
+    </symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24">
+      <path d="M7 7h10v10M7 17 17 7"></path>
+    </symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24">
+      <path d="M7 17h10V7M17 17 7 7"></path>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.2 4.2L19 6.8"></path>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 8v5"></path>
+      <path d="M12 16.5h.01"></path>
+      <circle cx="12" cy="12" r="9"></circle>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4.5" y="10" width="15" height="10.5" rx="2.5"></rect>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="M12 3.5c.6 4.9 2.9 7.2 7.8 7.8-4.9.6-7.2 2.9-7.8 7.8-.6-4.9-2.9-7.2-7.8-7.8 4.9-.6 7.2-2.9 7.8-7.8Z"></path>
+    </symbol>
+  </svg>
+
+  <button class="sidebar-scrim" id="sidebar-scrim" type="button" tabindex="-1" aria-label="Close navigation" data-i18n-aria-label="aria.sidebarScrim"></button>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation" data-i18n-aria-label="aria.mainNav">
+      <div class="sidebar-top">
+        <a class="brand" href="#top" aria-label="Hisab Khata home" data-i18n-aria-label="aria.home">
+          <img class="brand-logo" src="khata-book-logo.svg" width="40" height="40" alt="">
+          <span class="brand-copy">
+            <span class="brand-name" data-i18n="brand.name">Hisab Khata</span>
+            <span class="brand-sub" data-i18n="sidebar.tagline">personal ledger</span>
+          </span>
+        </a>
+        <button class="icon-button sidebar-close" id="sidebar-close" type="button" aria-label="Close navigation" data-i18n-aria-label="aria.closeNav">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="Workspace" data-i18n-aria-label="nav.workspace">
+        <p class="nav-label" data-i18n="nav.workspace">Workspace</p>
+        <button class="nav-item is-active" type="button" data-nav="overview">
+          <svg class="icon nav-icon"><use href="#i-grid"></use></svg>
+          <span data-i18n="nav.overview">Overview</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="expenses">
+          <svg class="icon nav-icon"><use href="#i-receipt"></use></svg>
+          <span data-i18n="nav.expenses">Expenses</span>
+          <span class="nav-count" id="nav-expense-count">0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="income">
+          <svg class="icon nav-icon"><use href="#i-income"></use></svg>
+          <span data-i18n="nav.income">Income</span>
+          <span class="nav-count" id="nav-income-count">0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="appearance" aria-haspopup="dialog">
+          <svg class="icon nav-icon"><use href="#i-palette"></use></svg>
+          <span data-i18n="nav.appearance">Appearance</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="backup" aria-haspopup="dialog">
+          <svg class="icon nav-icon"><use href="#i-download"></use></svg>
+          <span data-i18n="nav.backup">Backup</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="main" id="top">
+      <header class="main-head">
+        <div class="heading-wrap">
+          <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" data-i18n-aria-label="aria.openNav" aria-controls="sidebar" aria-expanded="false">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
+          <div>
+            <p class="eyebrow" id="date-line">Your calendar</p>
+            <h1><span id="page-title" data-i18n="page.overview">Overview</span><span class="title-dot">.</span></h1>
+          </div>
+        </div>
+        <div class="language-switch page-language">
+          <span class="language-label">
+            <svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg>
+            <span data-i18n="language.label">Language</span>
+          </span>
+          <div class="language-options" role="group" aria-label="Language" data-i18n-aria-label="language.group">
+            <button class="language-option" type="button" data-language="en" aria-pressed="true" lang="en">EN</button>
+            <button class="language-option" type="button" data-language="bn" aria-pressed="false" lang="bn">বাংলা</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-view" data-page-view="overview">
+      <div class="sample-note" id="sample-note" hidden>
+        <span class="sample-badge" data-i18n="sample.badge">Preview</span>
+        <p data-i18n="sample.text">These sample entries are here to show how Hisab Khata works.</p>
+        <button type="button" id="clear-sample" data-i18n="sample.clear">Clear sample</button>
+      </div>
+
+      <section class="summary-grid" aria-label="Financial review" data-i18n-aria-label="summary.group">
+        <article class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.totalIncome">Total income</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-income"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="stat-income-total">৳0.00</p>
+            <p class="stat-caption" data-i18n="summary.thisMonth">This month</p>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.totalExpenses">Total expenses</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-receipt"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="stat-expense-total">৳0.00</p>
+            <p class="stat-caption" data-i18n="summary.thisMonth">This month</p>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card--hero">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.netSavings">Net savings</span>
+            <span class="stat-icon stat-icon--hero" aria-hidden="true">
+              <svg class="icon"><use href="#i-wallet"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number stat-number--net" id="stat-net-total">৳0.00</p>
+          </div>
+          <div class="stat-foot">
+            <span data-i18n="summary.incomeMinusExpenses">Income − expenses</span>
+            <span class="hero-stamp" aria-hidden="true"><span data-i18n="brand.stamp">HISAB KHATA</span> / <span id="hero-year">2026</span></span>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card--rate">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.savingsRate">Savings rate</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-chart"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="stat-savings-rate">0%</p>
+            <p class="stat-caption" data-i18n="summary.ofMonthlyIncome">Of monthly income</p>
+            <div class="savings-meter" aria-hidden="true">
+              <span id="savings-meter-fill"></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card--alltime">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.totalIncome">Total income</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-income"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="stat-all-income">৳0.00</p>
+            <p class="stat-caption" data-i18n="summary.allTime">All time</p>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card--alltime stat-card--cash">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="summary.cashInHand">Cash in hand</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-wallet"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="stat-cash-in-hand">৳0.00</p>
+            <p class="stat-caption" data-i18n="summary.cashFormula">Income − expenses, all time</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="insight-grid" aria-label="Income and spending charts" data-i18n-aria-label="chart.group">
+        <article class="card insight-card insight-card--cashflow" data-card-key="overview-cashflow">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="chart.lastSixMonths">Last six months</p>
+              <h2 class="card-title" data-i18n="chart.cashFlowTitle">Monthly Income vs Expenses</h2>
+            </div>
+            <div class="card-side">
+              <span data-i18n="chart.sixMonthNet">Six-month net</span>
+              <strong id="six-month-total">৳0.00</strong>
+            </div>
+          </header>
+          <p class="chart-desc" data-i18n="chart.cashFlowDesc">Compare your income and spending over the last six months.</p>
+          <p class="chart-note" data-i18n="chart.cashFlowNote">Monthly financial activity in BDT.</p>
+          <div class="chart-key" aria-hidden="true">
+            <span class="chart-key-item"><i class="chart-key-dot chart-key-dot--income"></i><span data-i18n="chart.income">Income</span></span>
+            <span class="chart-key-item"><i class="chart-key-dot chart-key-dot--expense"></i><span data-i18n="chart.expenses">Expenses</span></span>
+          </div>
+          <div class="bar-chart" id="monthly-chart"></div>
+        </article>
+
+        <article class="card insight-card" data-card-key="overview-category">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="chart.allTime">All time</p>
+              <h2 class="card-title" id="category-chart-title" data-i18n="chart.expenseBreakdown">Expense Breakdown</h2>
+            </div>
+            <div class="chart-switch" role="group" aria-label="Category chart type" data-i18n-aria-label="chart.categoryType">
+              <button class="chart-switch-option is-active" type="button" data-category-chart="expense" aria-pressed="true" data-i18n="chart.expenses">Expenses</button>
+              <button class="chart-switch-option" type="button" data-category-chart="income" aria-pressed="false" data-i18n="chart.income">Income</button>
+            </div>
+          </header>
+          <p class="chart-desc" id="category-chart-desc" data-i18n="chart.breakdownDesc">Understand where your money goes.</p>
+          <p class="chart-note" id="category-chart-note" data-i18n="chart.breakdownNote">Expense distribution by category.</p>
+          <div class="category-chart-body">
+            <div class="donut-wrap" id="donut-chart"></div>
+            <ul class="category-legend" id="category-legend" aria-label="Spending by category" data-i18n-aria-label="chart.categoryLegend"></ul>
+          </div>
+        </article>
+      </section>
+
+      <section class="card recent-card" aria-labelledby="recent-title">
+        <header class="ledger-head">
+          <div>
+            <p class="card-kicker" data-i18n="recent.kicker">Latest activity</p>
+            <h2 class="card-title" id="recent-title" data-i18n="recent.title">Recent transactions</h2>
+            <p class="recent-intro" data-i18n="recent.desc">The latest five entries from both income and expenses.</p>
+          </div>
+          <p class="result-count" id="recent-count">0 transactions</p>
+        </header>
+
+        <div class="table-scroll recent-table-scroll" id="recent-table-scroll">
+          <table class="recent-table">
+            <caption class="sr-only" data-i18n="recent.caption">Your five most recent transactions</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="table.date">Date</th>
+                <th scope="col" data-i18n="table.description">Description</th>
+                <th scope="col" data-i18n="recent.type">Type</th>
+                <th scope="col" class="align-right" data-i18n="table.amount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recent-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="recent-empty" id="recent-empty" hidden>
+          <strong data-i18n="recent.emptyTitle">No transactions yet</strong>
+          <span data-i18n="recent.emptyCopy">Add income or an expense and it will appear here.</span>
+        </div>
+      </section>
+      </div>
+
+      <div class="page-view" data-page-view="expenses" hidden>
+      <form class="filters expense-filters-bar" id="filter-form" aria-label="Filter expenses" data-i18n-aria-label="filters.group">
+        <label class="filter-field filter-field--category">
+          <span class="filter-label" data-i18n="filters.category">Category</span>
+          <span class="select-shell">
+            <select class="filter-input" id="filter-category" name="category">
+              <option value="all">All categories</option>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+
+        <label class="filter-field filter-field--preset">
+          <span class="filter-label" data-i18n="filters.preset">Date preset</span>
+          <span class="select-shell">
+            <select class="filter-input" id="filter-preset" name="preset">
+              <option value="all" data-i18n="filters.presetAll">All time</option>
+              <option value="this-month" data-i18n="filters.presetThisMonth">This month</option>
+              <option value="last-month" data-i18n="filters.presetLastMonth">Last month</option>
+              <option value="last-3-months" data-i18n="filters.presetLast3">Last 3 months</option>
+              <option value="this-year" data-i18n="filters.presetThisYear">This year</option>
+              <option value="custom" data-i18n="filters.presetCustom">Custom range</option>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+
+        <div class="filter-field filter-field--dates">
+          <span class="filter-label" data-i18n="filters.dateRange">Date range</span>
+          <div class="range">
+            <input class="filter-input" id="filter-from" name="from" type="date" aria-label="From date" data-i18n-aria-label="filters.fromDate">
+            <span class="range-sep" aria-hidden="true">–</span>
+            <input class="filter-input" id="filter-to" name="to" type="date" aria-label="To date" data-i18n-aria-label="filters.toDate">
+          </div>
+        </div>
+
+        <div class="filter-field filter-field--amount">
+          <span class="filter-label" data-i18n="filters.amountRange">Amount range</span>
+          <div class="range">
+            <span class="mini-money">
+              <span aria-hidden="true">৳</span>
+              <input class="filter-input filter-input--money" id="filter-min" name="min" type="text" inputmode="decimal" placeholder="Min" data-i18n-placeholder="filters.min" aria-label="Minimum amount" data-i18n-aria-label="filters.minAmount">
+            </span>
+            <span class="range-sep" aria-hidden="true">–</span>
+            <span class="mini-money">
+              <span aria-hidden="true">৳</span>
+              <input class="filter-input filter-input--money" id="filter-max" name="max" type="text" inputmode="decimal" placeholder="Max" data-i18n-placeholder="filters.max" aria-label="Maximum amount" data-i18n-aria-label="filters.maxAmount">
+            </span>
+          </div>
+        </div>
+
+        <button class="clear-filters" id="clear-filters" type="button" disabled data-i18n="filters.clear">Clear</button>
+      </form>
+
+      <section class="expense-summary-grid" aria-label="Expense summary" data-i18n-aria-label="expense.summaryGroup">
+        <article class="stat-card expense-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="expense.cardTotal">Total Expenses</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-receipt"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="expense-total-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="expense.cardTotalSub">All recorded expenses</p>
+          </div>
+        </article>
+
+        <article class="stat-card expense-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="expense.cardThisMonth">This Month</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-wallet"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="expense-month-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="expense.cardThisMonthSub">Expenses this month</p>
+          </div>
+        </article>
+
+        <article class="stat-card expense-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="expense.cardAverage">Average Expense</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-chart"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="expense-average-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="expense.cardAverageSub">Average per transaction</p>
+          </div>
+        </article>
+
+        <article class="stat-card expense-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="expense.cardLargest">Largest Expense</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-spark"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="expense-largest-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="expense.cardLargestSub">Highest individual expense</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="expense-chart-grid" aria-label="Expense charts" data-i18n-aria-label="expense.chartGroup">
+        <article class="card insight-card expense-chart-card" data-card-key="expense-monthly-chart">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="expense.chartKicker">Expenses</p>
+              <h2 class="card-title" data-i18n="expense.byMonth">Monthly Spending</h2>
+            </div>
+            <div class="card-side">
+              <span data-i18n="expense.rangeTotal">Range total</span>
+              <strong id="expense-month-total">৳0.00</strong>
+            </div>
+          </header>
+          <p class="chart-desc" data-i18n="expense.byMonthDesc">Monthly spending across the selected range.</p>
+          <div class="income-bar-scroll">
+            <div class="bar-chart expense-month-chart" id="expense-month-chart"></div>
+          </div>
+        </article>
+
+        <article class="card insight-card expense-chart-card expense-daily-card" data-card-key="expense-daily-chart">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="expense.chartKicker">Expenses</p>
+              <h2 class="card-title" data-i18n="expense.daily">Daily Spending</h2>
+            </div>
+            <div class="card-side">
+              <span data-i18n="expense.dailyTotal">Month total</span>
+              <strong id="expense-daily-total">৳0.00</strong>
+            </div>
+          </header>
+          <p class="chart-desc" id="expense-daily-desc" data-i18n="expense.dailyDesc">Daily totals throughout the month.</p>
+          <div class="expense-daily-scroll">
+            <div class="bar-chart expense-daily-chart" id="expense-daily-chart"></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card ledger-card" aria-labelledby="transactions-title">
+        <header class="ledger-head">
+          <div>
+            <p class="card-kicker" data-i18n="ledger.kicker">The details</p>
+            <h2 class="card-title" id="transactions-title" data-i18n="ledger.title">Expenses</h2>
+          </div>
+          <div class="ledger-head-actions">
+            <p class="result-count" id="result-count">0 entries</p>
+            <button class="button button--primary" id="new-expense-button" type="button" aria-label="Add new expense" data-i18n-aria-label="action.newExpense">
+              <svg class="icon"><use href="#i-plus"></use></svg>
+              <span data-i18n="action.newExpense">New expense</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="category-manage-strip">
+          <div class="category-manage-copy">
+            <span class="category-manage-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-tag"></use></svg>
+            </span>
+            <span class="category-manage-text">
+              <strong data-i18n="category.expensePanelTitle">Expense categories</strong>
+              <span data-i18n="category.subtitle">Organize your expense categories.</span>
+            </span>
+          </div>
+          <button class="button button--quiet category-manage-button" id="manage-expense-categories" type="button">
+            <span data-i18n="category.manage">Manage categories</span>
+          </button>
+        </div>
+
+        <div class="table-toolbar">
+          <label class="table-search" for="expense-search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input id="expense-search" type="search" autocomplete="off" placeholder="Search transactions" data-i18n-placeholder="filters.searchPlaceholder" aria-label="Search expenses" data-i18n-aria-label="filters.searchExpenses">
+          </label>
+          <div class="table-toolbar-actions">
+            <label class="table-sort" for="expense-sort">
+              <span class="sr-only" data-i18n="table.sort">Sort</span>
+              <span class="select-shell">
+                <select id="expense-sort" class="table-sort-select">
+                  <option value="date-desc" data-i18n="sort.dateDesc">Newest first</option>
+                  <option value="date-asc" data-i18n="sort.dateAsc">Oldest first</option>
+                  <option value="amount-desc" data-i18n="sort.amountDesc">Highest amount</option>
+                  <option value="amount-asc" data-i18n="sort.amountAsc">Lowest amount</option>
+                </select>
+                <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+              </span>
+            </label>
+            <button class="button button--quiet table-export" id="export-expenses-csv" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+              <span data-i18n="csv.export">Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll" id="table-scroll">
+          <table class="expense-table">
+            <caption class="sr-only" data-i18n="ledger.caption">Your expenses, filtered by the controls above</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="table.date">Date</th>
+                <th scope="col" data-i18n="table.description">Description</th>
+                <th scope="col" data-i18n="table.category">Category</th>
+                <th scope="col" class="align-right" data-i18n="table.amount">Amount</th>
+                <th scope="col"><span class="sr-only" data-i18n="table.actions">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="expense-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="expense-empty" id="expense-empty" hidden>
+          <span class="empty-art" id="empty-art" aria-hidden="true">
+            <svg class="icon"><use href="#i-receipt"></use></svg>
+          </span>
+          <h3 id="empty-title">A blank page</h3>
+          <p id="empty-copy">Add your first expense and the story starts here.</p>
+          <button class="button button--ghost" id="empty-action" type="button">Add an expense</button>
+        </div>
+
+        <footer class="table-foot">
+          <p id="filter-summary">0 entries · ৳0.00</p>
+          <div class="table-pagination">
+            <span id="expense-page-info">Page 1 of 1</span>
+            <button class="page-button" id="expense-page-prev" type="button" data-i18n="pagination.previous">Previous</button>
+            <button class="page-button" id="expense-page-next" type="button" data-i18n="pagination.next">Next</button>
+          </div>
+        </footer>
+      </section>
+      </div>
+
+      <div class="page-view" data-page-view="income" hidden>
+      <form class="filters income-filters-bar" id="income-filter-form" aria-label="Filter income" data-i18n-aria-label="income.filterGroup">
+        <label class="filter-field filter-field--category">
+          <span class="filter-label" data-i18n="income.source">Category</span>
+          <span class="select-shell">
+            <select class="filter-input" id="income-filter-source" name="source">
+              <option value="all" data-i18n="income.allSources">All categories</option>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+
+        <label class="filter-field filter-field--preset">
+          <span class="filter-label" data-i18n="filters.preset">Date preset</span>
+          <span class="select-shell">
+            <select class="filter-input" id="income-filter-preset" name="preset">
+              <option value="all" data-i18n="filters.presetAll">All time</option>
+              <option value="this-month" data-i18n="filters.presetThisMonth">This month</option>
+              <option value="last-month" data-i18n="filters.presetLastMonth">Last month</option>
+              <option value="last-3-months" data-i18n="filters.presetLast3">Last 3 months</option>
+              <option value="this-year" data-i18n="filters.presetThisYear">This year</option>
+              <option value="custom" data-i18n="filters.presetCustom">Custom range</option>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+
+        <div class="filter-field filter-field--dates">
+          <span class="filter-label" data-i18n="filters.dateRange">Date range</span>
+          <div class="range">
+            <input class="filter-input" id="income-filter-from" name="from" type="date" aria-label="From date" data-i18n-aria-label="filters.fromDate">
+            <span class="range-sep" aria-hidden="true">–</span>
+            <input class="filter-input" id="income-filter-to" name="to" type="date" aria-label="To date" data-i18n-aria-label="filters.toDate">
+          </div>
+        </div>
+
+        <div class="filter-field filter-field--amount">
+          <span class="filter-label" data-i18n="filters.amountRange">Amount range</span>
+          <div class="range">
+            <span class="mini-money">
+              <span aria-hidden="true">৳</span>
+              <input class="filter-input filter-input--money" id="income-filter-min" name="min" type="text" inputmode="decimal" placeholder="Min" data-i18n-placeholder="filters.min" aria-label="Minimum amount" data-i18n-aria-label="filters.minAmount">
+            </span>
+            <span class="range-sep" aria-hidden="true">–</span>
+            <span class="mini-money">
+              <span aria-hidden="true">৳</span>
+              <input class="filter-input filter-input--money" id="income-filter-max" name="max" type="text" inputmode="decimal" placeholder="Max" data-i18n-placeholder="filters.max" aria-label="Maximum amount" data-i18n-aria-label="filters.maxAmount">
+            </span>
+          </div>
+        </div>
+
+        <button class="clear-filters" id="income-clear-filters" type="button" disabled data-i18n="filters.clear">Clear</button>
+      </form>
+
+      <section class="income-summary-grid" aria-label="Income summary" data-i18n-aria-label="income.summaryGroup">
+        <article class="stat-card income-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="income.cardTotal">Total Income</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-income"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="income-total-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="income.cardTotalSub">All recorded income</p>
+          </div>
+        </article>
+
+        <article class="stat-card income-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="income.cardThisMonth">This Month</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-wallet"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="income-month-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="income.cardThisMonthSub">Income received this month</p>
+          </div>
+        </article>
+
+        <article class="stat-card income-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="income.cardAverage">Average Income</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-chart"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="income-average-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="income.cardAverageSub">Average per income transaction</p>
+          </div>
+        </article>
+
+        <article class="stat-card income-stat-card">
+          <div class="stat-head">
+            <span class="stat-label" data-i18n="income.cardLargest">Largest Income</span>
+            <span class="stat-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-spark"></use></svg>
+            </span>
+          </div>
+          <div class="stat-body">
+            <p class="stat-number" id="income-largest-value">৳0.00</p>
+            <p class="stat-caption" data-i18n="income.cardLargestSub">Highest individual income</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="income-chart-grid" aria-label="Income charts" data-i18n-aria-label="income.chartGroup">
+        <article class="card insight-card income-chart-card" data-card-key="income-month-chart">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="income.chartKicker">Income</p>
+              <h2 class="card-title" data-i18n="income.byMonth">Income by Month</h2>
+            </div>
+            <div class="card-side">
+              <span data-i18n="income.rangeTotal">Range total</span>
+              <strong id="income-month-total">৳0.00</strong>
+            </div>
+          </header>
+          <p class="chart-desc" data-i18n="income.byMonthDesc">Monthly income across the selected range.</p>
+          <div class="income-bar-scroll">
+            <div class="bar-chart income-month-chart" id="income-month-chart"></div>
+          </div>
+        </article>
+
+        <article class="card insight-card income-chart-card income-trend-card" data-card-key="income-trend-chart">
+          <header class="card-head">
+            <div>
+              <p class="card-kicker" data-i18n="income.chartKicker">Income</p>
+              <h2 class="card-title" data-i18n="income.trend">Income Trend</h2>
+            </div>
+          </header>
+          <p class="chart-desc" data-i18n="income.trendDesc">See whether income is rising or falling over time.</p>
+          <div class="income-trend-chart" id="income-trend-chart"></div>
+        </article>
+      </section>
+
+      <section class="card ledger-card income-ledger" id="income" aria-labelledby="income-title">
+        <header class="ledger-head">
+          <div>
+            <p class="card-kicker" data-i18n="income.kicker">Money in</p>
+            <h2 class="card-title" id="income-title" data-i18n="income.title">Income</h2>
+          </div>
+          <div class="ledger-head-actions">
+            <p class="result-count" id="income-result-count">0 entries</p>
+            <button class="button button--primary" id="new-income-button" type="button">
+              <svg class="icon"><use href="#i-plus"></use></svg>
+              <span data-i18n="income.add">Add income</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="category-manage-strip">
+          <div class="category-manage-copy">
+            <span class="category-manage-icon category-manage-icon--income" aria-hidden="true">
+              <svg class="icon"><use href="#i-tag"></use></svg>
+            </span>
+            <span class="category-manage-text">
+              <strong data-i18n="category.incomePanelTitle">Income categories</strong>
+              <span data-i18n="category.incomeSubtitle">Organize your income categories.</span>
+            </span>
+          </div>
+          <button class="button button--quiet category-manage-button category-manage-button--income" id="manage-income-categories" type="button">
+            <span data-i18n="category.manage">Manage categories</span>
+          </button>
+        </div>
+
+        <div class="table-toolbar">
+          <label class="table-search" for="income-search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input id="income-search" type="search" autocomplete="off" placeholder="Search transactions" data-i18n-placeholder="filters.searchPlaceholder" aria-label="Search income" data-i18n-aria-label="filters.searchIncome">
+          </label>
+          <div class="table-toolbar-actions">
+            <label class="table-sort" for="income-sort">
+              <span class="sr-only" data-i18n="table.sort">Sort</span>
+              <span class="select-shell">
+                <select id="income-sort" class="table-sort-select">
+                  <option value="date-desc" data-i18n="sort.dateDesc">Newest first</option>
+                  <option value="date-asc" data-i18n="sort.dateAsc">Oldest first</option>
+                  <option value="amount-desc" data-i18n="sort.amountDesc">Highest amount</option>
+                  <option value="amount-asc" data-i18n="sort.amountAsc">Lowest amount</option>
+                </select>
+                <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+              </span>
+            </label>
+            <button class="button button--quiet table-export" id="export-incomes-csv" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+              <span data-i18n="csv.export">Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll" id="income-table-scroll">
+          <table class="expense-table">
+            <caption class="sr-only" data-i18n="income.caption">Your income entries, filtered by the controls above</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="table.date">Date</th>
+                <th scope="col" data-i18n="table.description">Description</th>
+                <th scope="col" data-i18n="table.source">Category</th>
+                <th scope="col" class="align-right" data-i18n="table.amount">Amount</th>
+                <th scope="col"><span class="sr-only" data-i18n="table.actions">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="income-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="expense-empty" id="income-empty" hidden>
+          <span class="empty-art" id="income-empty-art" aria-hidden="true">
+            <svg class="icon"><use href="#i-income"></use></svg>
+          </span>
+          <h3 id="income-empty-title">No income yet</h3>
+          <p id="income-empty-copy">Add your first income to see the full financial picture.</p>
+          <button class="button button--ghost" id="income-empty-action" type="button">Add income</button>
+        </div>
+
+        <footer class="table-foot">
+          <p id="income-filter-summary">0 income entries · ৳0.00</p>
+          <div class="table-pagination">
+            <span id="income-page-info">Page 1 of 1</span>
+            <button class="page-button" id="income-page-prev" type="button" data-i18n="pagination.previous">Previous</button>
+            <button class="page-button" id="income-page-next" type="button" data-i18n="pagination.next">Next</button>
+          </div>
+        </footer>
+      </section>
+      </div>
+
+      <p class="page-footer" data-i18n="page.footer">Hisab Khata keeps everything in this browser. No account, no cloud. Use Backup &amp; restore to move it to another computer.</p>
+    </main>
+  </div>
+
+  <!-- Income editor -->
+  <div class="modal" id="income-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="income-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--income" role="dialog" aria-modal="true" aria-labelledby="income-modal-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" id="income-modal-kicker">New income</p>
+          <h2 id="income-modal-title">Add income</h2>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="income-modal" aria-label="Close income editor" data-i18n-aria-label="income.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <form id="income-form" novalidate>
+        <label class="form-field" for="income-amount">
+          <span class="filter-label" data-i18n="income.amount">Amount</span>
+          <span class="amount-wrap">
+            <span class="amount-currency" aria-hidden="true">৳</span>
+            <input class="amount-input" id="income-amount" name="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" data-autofocus aria-describedby="income-error">
+          </span>
+        </label>
+
+        <div class="form-row">
+          <label class="form-field" for="income-date">
+            <span class="filter-label" data-i18n="income.date">Date</span>
+            <input class="text-input" id="income-date" name="date" type="date">
+          </label>
+          <label class="form-field" for="income-source">
+            <span class="filter-label" data-i18n="income.source">Category</span>
+            <span class="select-shell">
+              <select class="text-input" id="income-source" name="source"></select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+            </span>
+          </label>
+        </div>
+
+        <label class="form-field" for="income-description">
+          <span class="filter-label" data-i18n="income.description">Description</span>
+          <input class="text-input" id="income-description" name="description" type="text" maxlength="90" placeholder="e.g. Monthly salary" data-i18n-placeholder="income.descriptionPlaceholder" autocomplete="off" aria-describedby="income-error">
+        </label>
+
+        <p class="field-error" id="income-error" role="alert" hidden></p>
+
+        <div class="form-actions">
+          <button class="button button--quiet" type="button" data-close-modal="income-modal" data-i18n="income.cancel">Cancel</button>
+          <button class="button button--primary" id="income-submit" type="submit">
+            <span id="income-submit-label">Add income</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Delete income -->
+  <div class="modal" id="income-delete-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="income-delete-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--small" role="alertdialog" aria-modal="true" aria-labelledby="income-delete-title" aria-describedby="income-delete-copy" tabindex="-1">
+      <div class="modal-head">
+        <span class="warning-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-trash"></use></svg>
+        </span>
+        <button class="icon-button modal-close" type="button" data-close-modal="income-delete-modal" aria-label="Close delete dialog" data-i18n-aria-label="income.deleteCloseAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <p class="modal-kicker" data-i18n="income.deleteKicker">Remove income</p>
+      <h2 id="income-delete-title" data-i18n="income.deleteTitleModal">Delete this income?</h2>
+      <p class="modal-sub" id="income-delete-copy"></p>
+
+      <div class="delete-preview" id="income-delete-preview"></div>
+
+      <div class="form-actions">
+        <button class="button button--quiet" type="button" data-close-modal="income-delete-modal" data-autofocus data-i18n="income.keep">Keep it</button>
+        <button class="button button--danger" id="confirm-income-delete" type="button" data-i18n="income.deleteConfirm">Delete income</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Expense editor -->
+  <div class="modal" id="expense-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="expense-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--expense" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" id="expense-modal-kicker">New entry</p>
+          <h2 id="expense-modal-title">Add an expense</h2>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="expense-modal" aria-label="Close expense editor" data-i18n-aria-label="expense.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <form id="expense-form" novalidate>
+        <label class="form-field" for="expense-amount">
+          <span class="filter-label" data-i18n="expense.amount">Amount</span>
+          <span class="amount-wrap">
+            <span class="amount-currency" aria-hidden="true">৳</span>
+            <input class="amount-input" id="expense-amount" name="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" data-autofocus aria-describedby="expense-error">
+          </span>
+        </label>
+
+        <div class="form-row">
+          <label class="form-field" for="expense-date">
+            <span class="filter-label" data-i18n="expense.date">Date</span>
+            <input class="text-input" id="expense-date" name="date" type="date">
+          </label>
+          <label class="form-field" for="expense-category">
+            <span class="filter-label" data-i18n="expense.category">Category</span>
+            <span class="select-shell">
+              <select class="text-input" id="expense-category" name="category"></select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+            </span>
+          </label>
+        </div>
+
+        <label class="form-field" for="expense-description">
+          <span class="filter-label" data-i18n="expense.description">Description</span>
+          <input class="text-input" id="expense-description" name="description" type="text" maxlength="90" placeholder="e.g. Groceries at the market" data-i18n-placeholder="expense.descriptionPlaceholder" autocomplete="off" aria-describedby="expense-error">
+        </label>
+
+        <p class="field-error" id="expense-error" role="alert" hidden></p>
+
+        <div class="form-actions">
+          <button class="button button--quiet" type="button" data-close-modal="expense-modal" data-i18n="expense.cancel">Cancel</button>
+          <button class="button button--primary" id="expense-submit" type="submit">
+            <span id="expense-submit-label">Add expense</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Backup & restore -->
+  <div class="modal" id="backup-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="backup-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--backup" role="dialog" aria-modal="true" aria-labelledby="backup-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" data-i18n="backup.kicker">Your data</p>
+          <h2 id="backup-title" data-i18n="backup.title">Backup &amp; restore</h2>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="backup-modal" aria-label="Close backup dialog" data-i18n-aria-label="backup.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <p class="modal-sub" data-i18n="backup.subtitle">Download one file and open it on another computer. Your ledger stays yours.</p>
+
+      <div class="backup-sections">
+        <section class="backup-section">
+          <div class="backup-section-head">
+            <span class="backup-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-download"></use></svg>
+            </span>
+            <div>
+              <h3 data-i18n="backup.exportTitle">Save a backup</h3>
+              <p data-i18n="backup.exportCopy">Categories, income, expenses, and appearance settings in one JSON file.</p>
+            </div>
+          </div>
+          <div class="backup-actions">
+            <button class="button button--primary" id="backup-export" type="button">
+              <svg class="icon"><use href="#i-download"></use></svg>
+              <span data-i18n="backup.exportButton">Download JSON</span>
+            </button>
+          </div>
+          <p class="backup-note" data-i18n="backup.exportNote">Keep the file somewhere private.</p>
+        </section>
+
+        <section class="backup-section">
+          <div class="backup-section-head">
+            <span class="backup-icon backup-icon--restore" aria-hidden="true">
+              <svg class="icon"><use href="#i-upload"></use></svg>
+            </span>
+            <div>
+              <h3 data-i18n="backup.importTitle">Restore a backup</h3>
+              <p data-i18n="backup.importCopy">Choose a Hisab Khata JSON backup. This replaces the ledger on this computer.</p>
+            </div>
+          </div>
+
+          <div class="backup-file-row">
+            <input id="backup-file" type="file" accept=".json,application/json" hidden>
+            <button class="button button--quiet" id="backup-choose" type="button">
+              <svg class="icon"><use href="#i-upload"></use></svg>
+              <span data-i18n="backup.chooseFile">Choose backup file</span>
+            </button>
+            <span class="backup-file-hint" data-i18n="backup.fileHint">JSON backup files only.</span>
+          </div>
+
+          <p class="backup-file-name" id="backup-file-name" aria-live="polite">No backup selected.</p>
+          <p class="backup-summary" id="backup-summary" hidden></p>
+          <p class="backup-error" id="backup-error" role="alert" hidden></p>
+
+          <div class="backup-replace-row">
+            <button class="button button--danger" id="backup-restore" type="button" disabled data-i18n="backup.replaceButton">Replace this ledger</button>
+            <span class="backup-replace-note" data-i18n="backup.replaceNote">This replaces all current data on this computer.</span>
+          </div>
+        </section>
+      </div>
+
+      <p class="backup-footer" data-i18n="backup.privacy">Backups contain your financial data. Keep the file private.</p>
+    </section>
+  </div>
+
+  <!-- Category manager -->
+  <div class="modal" id="categories-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="categories-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--categories" role="dialog" aria-modal="true" aria-labelledby="categories-modal-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" id="categories-modal-kicker" data-i18n="category.kicker">Categories</p>
+          <h2 id="categories-modal-title" data-i18n="category.title">Manage Categories</h2>
+          <p class="modal-sub" id="categories-modal-subtitle" data-i18n="category.subtitle">Organize your expense categories.</p>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="categories-modal" aria-label="Close category manager" data-i18n-aria-label="category.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <div class="category-toolbar">
+        <label class="category-search" for="category-search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="category-search" type="search" placeholder="Search categories" data-i18n-placeholder="category.searchPlaceholder" autocomplete="off" data-autofocus aria-label="Search categories" data-i18n-aria-label="category.searchAria">
+        </label>
+        <button class="button button--primary" id="add-category-button" type="button">
+          <svg class="icon"><use href="#i-plus"></use></svg>
+          <span data-i18n="category.add">Add category</span>
+        </button>
+      </div>
+
+      <div class="category-list-head">
+        <span id="category-count-label">0 categories</span>
+        <label class="category-sort" for="category-sort">
+          <span class="sr-only" data-i18n="category.sortAria">Sort categories</span>
+          <span class="select-shell">
+            <select id="category-sort">
+              <option value="name" data-i18n="category.sortName">Name A–Z</option>
+              <option value="spend-desc" data-i18n="category.sortSpendDesc">Highest spending</option>
+              <option value="spend-asc" data-i18n="category.sortSpendAsc">Lowest spending</option>
+              <option value="count-desc" data-i18n="category.sortCountDesc">Most transactions</option>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+      </div>
+
+      <ul class="category-list" id="category-list"></ul>
+
+      <footer class="category-foot">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <p data-i18n="category.footer">Editing updates every associated entry. Deleting always asks where those entries should go.</p>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Add / edit category -->
+  <div class="modal" id="category-editor-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="category-editor-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--category-editor" role="dialog" aria-modal="true" aria-labelledby="category-editor-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" id="category-editor-kicker">New category</p>
+          <h2 id="category-editor-title">Add category</h2>
+          <p class="modal-sub" id="category-editor-subtitle">Give this category a name, icon, and color.</p>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="category-editor-modal" aria-label="Close category editor" data-i18n-aria-label="category.editorCloseAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <form id="category-editor-form" novalidate>
+        <div class="category-editor-preview" id="category-editor-preview" aria-hidden="true"></div>
+
+        <label class="form-field" for="category-editor-name">
+          <span class="filter-label" data-i18n="category.nameLabel">Category name</span>
+          <input class="text-input" id="category-editor-name" name="name" type="text" maxlength="28" placeholder="e.g. Travel" data-i18n-placeholder="category.namePlaceholder" autocomplete="off" data-autofocus aria-describedby="category-editor-error">
+        </label>
+        <p class="field-error" id="category-editor-error" role="alert" hidden></p>
+
+        <fieldset class="category-fieldset">
+          <legend class="filter-label"><span data-i18n="category.iconLabel">Icon</span> <span class="category-optional" data-i18n="category.optional">optional</span></legend>
+          <div class="category-icon-grid" id="category-icon-grid"></div>
+        </fieldset>
+
+        <fieldset class="category-fieldset">
+          <legend class="filter-label"><span data-i18n="category.colorLabel">Color</span> <span class="category-optional" data-i18n="category.optional">optional</span></legend>
+          <div class="category-color-grid" id="category-color-grid"></div>
+          <label class="category-custom-color" for="category-color-custom">
+            <span data-i18n="category.customColor">Custom color</span>
+            <span class="category-custom-color-control">
+              <input id="category-color-custom" type="color" aria-label="Choose a custom category color" data-i18n-aria-label="category.customColorAria">
+              <span id="category-color-hex">#CF6041</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="button button--quiet" type="button" data-close-modal="category-editor-modal" data-i18n="category.cancel">Cancel</button>
+          <button class="button button--primary" id="category-editor-save" type="submit" data-i18n="category.save">Save category</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Delete category / transfer entries -->
+  <div class="modal" id="transfer-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="transfer-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--small" role="alertdialog" aria-modal="true" aria-labelledby="transfer-title" aria-describedby="transfer-copy" tabindex="-1">
+      <div class="modal-head">
+        <span class="warning-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-trash"></use></svg>
+        </span>
+        <button class="icon-button modal-close" type="button" data-close-modal="transfer-modal" aria-label="Close delete dialog" data-i18n-aria-label="transfer.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <p class="modal-kicker" data-i18n="transfer.kicker">Delete category</p>
+      <h2 id="transfer-title">Delete category</h2>
+      <p class="modal-sub" id="transfer-copy"></p>
+
+      <div class="transfer-category">
+        <span class="category-icon" id="transfer-icon" aria-hidden="true"></span>
+        <span class="transfer-category-copy">
+          <strong id="transfer-name"></strong>
+          <span id="transfer-meta"></span>
+        </span>
+      </div>
+
+      <div id="transfer-fields">
+        <label class="form-field" for="transfer-target">
+          <span class="filter-label" data-i18n="transfer.label">Transfer expenses to</span>
+          <span class="select-shell">
+            <select class="text-input" id="transfer-target" data-autofocus aria-describedby="transfer-hint"></select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          </span>
+        </label>
+
+        <p class="transfer-hint" id="transfer-hint" data-i18n="transfer.hint">All expenses will be reassigned. Their dates, amounts, and descriptions stay unchanged.</p>
+      </div>
+
+      <div class="form-actions">
+        <button class="button button--quiet" type="button" data-close-modal="transfer-modal" data-autofocus data-i18n="transfer.cancel">Cancel</button>
+        <button class="button button--danger" id="confirm-transfer" type="button">Delete category</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Delete expense -->
+  <div class="modal" id="expense-delete-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="expense-delete-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--small" role="alertdialog" aria-modal="true" aria-labelledby="expense-delete-title" aria-describedby="expense-delete-copy" tabindex="-1">
+      <div class="modal-head">
+        <span class="warning-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-trash"></use></svg>
+        </span>
+        <button class="icon-button modal-close" type="button" data-close-modal="expense-delete-modal" aria-label="Close delete dialog" data-i18n-aria-label="expenseDelete.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <p class="modal-kicker" data-i18n="expenseDelete.kicker">Remove entry</p>
+      <h2 id="expense-delete-title" data-i18n="expenseDelete.title">Delete this expense?</h2>
+      <p class="modal-sub" id="expense-delete-copy">This will remove the entry from your ledger.</p>
+
+      <div class="delete-preview" id="delete-preview"></div>
+
+      <div class="form-actions">
+        <button class="button button--quiet" type="button" data-close-modal="expense-delete-modal" data-autofocus data-i18n="expenseDelete.keep">Keep it</button>
+        <button class="button button--danger" id="confirm-expense-delete" type="button" data-i18n="expenseDelete.confirm">Delete expense</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Appearance -->
+  <div class="modal" id="appearance-modal" hidden>
+    <div class="modal-backdrop" data-close-modal="appearance-modal" aria-hidden="true"></div>
+    <section class="modal-card modal-card--appearance" role="dialog" aria-modal="true" aria-labelledby="appearance-title" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker" data-i18n="appearance.kicker">Make it yours</p>
+          <h2 id="appearance-title" data-i18n="appearance.title">Appearance</h2>
+          <p class="modal-sub" data-i18n="appearance.subtitle">Choose a mood and a palette. Every change previews instantly and stays on this device.</p>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-modal="appearance-modal" aria-label="Close appearance settings" data-i18n-aria-label="appearance.closeAria">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <section class="appearance-section" aria-labelledby="mood-heading">
+        <div class="appearance-section-head">
+          <h3 id="mood-heading" data-i18n="appearance.mood">Mood</h3>
+          <span id="mood-note">Soft daylight</span>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Appearance mode" data-i18n-aria-label="appearance.modeGroup">
+          <button class="mode-option" type="button" data-theme-mode="light" aria-pressed="true" data-autofocus>
+            <svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <span data-i18n="appearance.light">Light</span>
+          </button>
+          <button class="mode-option" type="button" data-theme-mode="dark" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+            <span data-i18n="appearance.night">Night</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="appearance-section" aria-labelledby="preset-heading">
+        <div class="appearance-section-head">
+          <h3 id="preset-heading" data-i18n="appearance.colorPreset">Color preset</h3>
+          <span id="active-preset-label">Ledger</span>
+        </div>
+        <div class="preset-grid" id="theme-preset-list" role="radiogroup" aria-label="Color presets" data-i18n-aria-label="appearance.presetGroup"></div>
+      </section>
+
+      <section class="appearance-section" aria-labelledby="custom-colors-heading">
+        <div class="appearance-section-head">
+          <h3 id="custom-colors-heading" data-i18n="appearance.customColors">Custom colors</h3>
+          <span id="custom-scope-label">Light palette</span>
+        </div>
+        <div class="color-grid">
+          <label class="color-field">
+            <span class="color-field-copy">
+              <span class="color-field-name" data-i18n="appearance.accent">Accent</span>
+              <span class="color-field-help" data-i18n="appearance.accentHelp">Highlights &amp; charts</span>
+            </span>
+            <span class="color-control">
+              <input class="color-picker" id="theme-color-accent" data-theme-color="accent" type="color" aria-label="Accent color" data-i18n-aria-label="appearance.accentAria">
+              <span class="color-hex" id="theme-accent-hex">#CF6041</span>
+            </span>
+          </label>
+
+          <label class="color-field">
+            <span class="color-field-copy">
+              <span class="color-field-name" data-i18n="appearance.sidebar">Sidebar</span>
+              <span class="color-field-help" data-i18n="appearance.sidebarHelp">Navigation panel</span>
+            </span>
+            <span class="color-control">
+              <input class="color-picker" id="theme-color-sidebar" data-theme-color="sidebar" type="color" aria-label="Sidebar color" data-i18n-aria-label="appearance.sidebarAria">
+              <span class="color-hex" id="theme-sidebar-hex">#F8F4EB</span>
+            </span>
+          </label>
+
+          <label class="color-field">
+            <span class="color-field-copy">
+              <span class="color-field-name" data-i18n="appearance.background">Background</span>
+              <span class="color-field-help" data-i18n="appearance.backgroundHelp">Page canvas</span>
+            </span>
+            <span class="color-control">
+              <input class="color-picker" id="theme-color-background" data-theme-color="background" type="color" aria-label="Background color" data-i18n-aria-label="appearance.backgroundAria">
+              <span class="color-hex" id="theme-background-hex">#F1EDE4</span>
+            </span>
+          </label>
+
+          <label class="color-field">
+            <span class="color-field-copy">
+              <span class="color-field-name" data-i18n="appearance.buttons">Buttons</span>
+              <span class="color-field-help" data-i18n="appearance.buttonsHelp">Primary actions</span>
+            </span>
+            <span class="color-control">
+              <input class="color-picker" id="theme-color-button" data-theme-color="button" type="color" aria-label="Button color" data-i18n-aria-label="appearance.buttonAria">
+              <span class="color-hex" id="theme-button-hex">#234C40</span>
+            </span>
+          </label>
+        </div>
+        <p class="appearance-hint" data-i18n="appearance.customHint">Editing any color switches to Custom. Light and Night each keep their own custom palette.</p>
+      </section>
+
+      <footer class="appearance-foot">
+        <button class="button button--quiet" id="theme-reset" type="button" data-i18n="appearance.reset">Reset to default</button>
+        <button class="button button--primary" type="button" data-close-modal="appearance-modal" data-i18n="appearance.done">Done</button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-message"></span>
+    <button class="toast-action" id="toast-action" type="button" hidden>Undo</button>
+  </div>
+
+  <noscript>
+    <div class="noscript-note">Hisab Khata needs JavaScript to keep your ledger. Please enable it and refresh.</div>
+  </noscript>
+</body>
+</html>

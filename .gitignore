@@ -1,0 +1,26 @@
+# Dependencies and local test tooling
+node_modules/
+.test-deps/
+.test-cache/
+.test-*/
+
+# Logs and crash dumps
+*.log
+*.dmp
+
+# Local environment and secrets
+.env
+.env.*
+*.local
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.code-workspace
+
+# Personal financial exports — never commit these
+hisab-khata-backup-*.json
+hisab-khata-*.csv

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <title>Red Book Logo</title>
+  <defs>
+    <linearGradient id="cover" x1="112" y1="28" x2="400" y2="478" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E34B58"/>
+      <stop offset="1" stop-color="#C91F35"/>
+    </linearGradient>
+    <linearGradient id="page" x1="160" y1="140" x2="360" y2="290" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7FBFC"/>
+      <stop offset="1" stop-color="#DCE8ED"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Book cover -->
+  <path d="M126 34H421C451 34 475 58 475 88V428H150C104 428 72 396 72 350V88C72 58 96 34 126 34Z" fill="url(#cover)"/>
+  <!-- Spine -->
+  <path d="M126 34H174V428H150C104 428 72 396 72 350V88C72 58 96 34 126 34Z" fill="#B91F35" opacity=".72"/>
+  <path d="M174 34H421C451 34 475 58 475 88V420H174V34Z" fill="#E34B58" opacity=".58"/>
+  <!-- Bookmark -->
+  <path d="M230 34H298V151L264 119L230 151V34Z" fill="#F7D84A"/>
+  <!-- Label panel -->
+  <rect x="157" y="176" width="254" height="164" rx="34" fill="#B91F35"/>
+  <rect x="171" y="190" width="226" height="136" rx="27" fill="url(#page)"/>
+  <!-- Writing lines -->
+  <path d="M210 242H358M210 281H358" stroke="#6B6269" stroke-width="16" stroke-linecap="round"/>
+  <!-- Bottom page edge -->
+  <path d="M111 430H475V458H132C108 458 91 441 91 419V410C91 421 100 430 111 430Z" fill="#DCE8ED"/>
+  <path d="M72 350C72 393 103 428 146 428H174V458H132C86 458 54 426 54 380V88C54 42 87 10 132 10H421C451 10 475 34 475 64V88C475 58 451 34 421 34H126C96 34 72 58 72 88V350Z" fill="#B91F35" opacity=".16"/>
+</svg>
