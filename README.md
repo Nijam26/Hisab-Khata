@@ -117,37 +117,6 @@ time. The choice is saved per device.
 - Restore that file on another computer; restore replaces the current ledger rather than merging.
 - No account, backend, tracking script, or cloud sync is included.
 
-## Quick start
-
-Hisab Khata has no dependencies to install.
-
-1. Download this repository as a ZIP, or clone it:
-
-   ```bash
-   git clone <repository-url>
-   ```
-
-2. Open `index.html` in a modern browser.
-
-For the most reliable local setup, serve the folder instead of using `file://`:
-
-```bash
-python -m http.server 8080
-```
-
-Then visit <http://localhost:8080>.
-
-The Google Fonts stylesheet is optional. If it is blocked or unavailable, the interface falls back to
-system fonts. To keep the page fully self-hosted, download the fonts locally and update the font links
-in `index.html`.
-
-Because this is a static site with no build step, it can also be published directly with **GitHub
-Pages**: in the repository, open **Settings → Pages**, choose **Deploy from a branch**, and publish
-the `main` branch from the repository root.
-
-On first open, the app loads a small sample ledger so the dashboard and charts are explorable. Use
-**Clear sample** to remove only the sample entries; your own entries are kept.
-
 ## Using the app
 
 1. **Add an entry.** Use **Add income** on the Income page or **Add expense** on the Expenses page.
